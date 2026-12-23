@@ -1,6 +1,6 @@
 # QSA4 · NVFP4 index keys for Qwen4 in vLLM
 
-[Draft vLLM PR #77004](https://github.com/vllm-project/vllm/pull/77004) · [Patch](qsa4-index-cache.patch) · [Measurements](results/) · [Recompute](summarize.py)
+[Draft vLLM PR #77004](https://github.com/vllm-project/vllm/pull/77004) · [Patch](qsa4-index-cache.patch) · [Measurements](results/) · [Audit benchmark scores](results/README.md) · [Recompute timings](summarize.py)
 
 **Can an already quantized Qwen4 model use less memory for long prompts?** Yes, within a specific cache. The [NVIDIA NVFP4 checkpoint](https://huggingface.co/nvidia/Qwen4-35B-A3B-NVFP4) compresses model weights. During inference, Qwen4 sparse attention (QSA) also creates an index of the input. We compress the pooled keys in that index to **72 bytes per key**, saving **43.75% over FP8**. At 128K on our RTX 5080 setup this saved **19.46 MiB**, or about **1.3% of the shared cache budget**.
 
@@ -32,6 +32,8 @@ At equal capacity the 5080 minimum cache budget fell from 1,468 to 1,449 MiB. Ke
 
 ### Quality
 
+**Inspect all 1,196 paired observations** in the [A800 results](results/a800_items.csv) and [RTX 5080 results](results/rtx5080_items.csv). The [audit guide](results/README.md) shows every gain, loss, unresolved count and length-stop count by task. Run `python -B verify_scores.py` to check these data against the summary and [102 document-level holdout records](results/rtx5080_holdout.csv).
+
 | Task | A800 BF16 → NVFP4 index | RTX 5080 FP8 → NVFP4 index |
 |---|---:|---:|
 | GPQA Diamond | 169 → 171 / 198 | 137 → 139 / 198 |
@@ -61,7 +63,7 @@ Against **stock FP8**, [100 paired AA-LCR requests](results/aalcr_paired_seconds
 
 Run `python summarize.py` here with Python 3.10+ and the standard library. It checks all 88 timing summaries from [fixed](results/performance_fixed.csv) and free runs against [archived statistics](results/noninferiority.csv). The change is the median of paired percentages, computed as `100 × (candidate / reference − 1)` for each pair. [Protocol comparison](results/contrast.csv) separates fixed and free generation.
 
-In the tables, B0 denotes BF16, B1 FP8, A1 a basic NVFP4 scale and A2 five-candidate NVFP4. H6 is a separate experimental FP8-prefix variant excluded from the patch. The published data cover aggregate quality and paired timings. They omit prompts, generated text, model weights and private runtime files.
+In the tables, B0 denotes BF16, B1 FP8, A1 a basic NVFP4 scale and A2 five-candidate NVFP4. H6 is a separate experimental FP8-prefix variant excluded from the patch. The published data include item-level scores, document-level losses and paired timings. They omit prompts, generated text, model weights and private runtime files.
 
 To test the patch, use a clean vLLM checkout next to this repository on an SM120 machine. From the vLLM checkout run
 
