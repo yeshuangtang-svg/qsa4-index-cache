@@ -1,0 +1,9 @@
+machine,task,reference_index,reference_hits,nvfp4_hits,paired_n,unjudged_pairs
+A800,GPQA Diamond,BF16,169,171,198,0
+A800,IFBench strict,BF16,134,134,300,0
+A800,IFBench loose,BF16,158,162,300,0
+A800,AA-LCR,BF16,82,82,93,7
+RTX 5080,GPQA Diamond,FP8,137,139,198,0
+RTX 5080,IFBench strict,FP8,67,68,300,0
+RTX 5080,IFBench loose,FP8,87,87,300,0
+RTX 5080,AA-LCR,FP8,61,61,98,2
