@@ -2,7 +2,7 @@
 
 [Draft vLLM PR #77004](https://github.com/vllm-project/vllm/pull/77004) · [Patch](qsa4-index-cache.patch) · [Measurements](results/) · [Audit benchmark scores](results/README.md) · [Recompute timings](summarize.py)
 
-**Can an already quantized Qwen4 model use less memory for long prompts?** Yes, within a specific cache. The [NVIDIA NVFP4 checkpoint](https://huggingface.co/nvidia/Qwen4-35B-A3B-NVFP4) compresses model weights. During inference, Qwen4 sparse attention (QSA) also creates an index of the input. We compress the pooled keys in that index to **72 bytes per key**, saving **43.75% over FP8**. At 128K on our RTX 5080 setup this saved **19.46 MiB**, or about **1.3% of the shared cache budget**.
+**Can an already quantized Qwen4 model use less memory for long prompts?** Yes, within a specific cache. Both studies used NVFP4 model weights from different publishers. During inference, Qwen4 sparse attention (QSA) also creates an index of the input. We compress the pooled keys in that index to **72 bytes per key**, saving **43.75% over FP8**. At 128K on our RTX 5080 with RadixArk weights this saved **19.46 MiB**, or about **1.3% of the shared cache budget**.
 
 ## What changes
 
@@ -19,14 +19,14 @@ One pooled key has 128 elements. Each group of 16 gets an E4M3 scale selected fr
 
 [qwengine #38](https://github.com/satellitedown/qwengine/pull/38) previously implemented NVFP4 QSA block keys in another engine, also with one scale per 16 elements. Related vLLM implementations include [MiniMax M3.1 index quantization](https://github.com/vllm-project/vllm/pull/64111) and [Qwen4 main KV quantization](https://github.com/vllm-project/vllm/pull/72087). This patch targets the **Qwen4 pooled index key** on NVIDIA SM12x.
 
-## Two distinct experiments
+## Test checkpoints and cache settings
 
-| Setup | Reference index → packed index | Capacity held fixed | Pooled index memory | Saved |
+| GPU, checkpoint revision and main KV | Reference index → packed index | Capacity held fixed | Pooled index memory | Saved |
 |---|---|---|---:|---:|
-| RTX 5080, RadixArk NVFP4 weights, FP8 main KV | FP8 → NVFP4 | 69 pages, 128K context | 44.47 → 25.02 MiB | 19.46 MiB |
-| A800, NVIDIA NVFP4 weights, BF16 main KV | BF16 → NVFP4 | 1,024 blocks, 272 rows × 10 layers per block | 680 → 191.25 MiB | 488.75 MiB |
+| RTX 5080 · [RadixArk/Qwen4-35B-A3B-NVFP4](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4/tree/b5e5f103d0413640b83981af5b9cb932fd0e6d53) (`b5e5f103`) · FP8 main KV | FP8 → NVFP4 | 69 pages, 128K context | 44.47 → 25.02 MiB | 19.46 MiB |
+| A800 · [nvidia/Qwen4-35B-A3B-NVFP4](https://huggingface.co/nvidia/Qwen4-35B-A3B-NVFP4/tree/00b1f612ea8c24739c2fc38d010d92ce54349e22) (`00b1f612`) · BF16 main KV | BF16 → NVFP4 | 1,024 blocks, 272 rows × 10 layers per block | 680 → 191.25 MiB | 488.75 MiB |
 
-The second row uses a separate **SM80 emulation** experiment with CPU PLE. The submitted patch does not support A800. The first row used an earlier prototype. Running the exact PR head with the NVIDIA checkpoint on SM120 is still pending. Differences in cache capacity and reference precision preclude comparing the two savings directly.
+Each GPU used the same checkpoint for both index formats. [Revision records and evaluation settings](results/README.md#how-the-runs-differ) identify the two snapshots. The second row uses a separate **SM80 emulation** experiment with CPU PLE. The submitted patch does not support A800. The first row used an earlier prototype. Running the exact PR head with the NVIDIA checkpoint on SM120 is still pending. Differences in cache capacity and reference precision preclude comparing the two savings directly.
 
 At equal capacity the 5080 minimum cache budget fell from 1,468 to 1,449 MiB. Keeping a fixed allocation can instead leave more capacity in the pool. See [equal-capacity trials](results/memory_equal_capacity.csv) and [page accounting](results/prefix_capacity.csv).
 
@@ -34,7 +34,7 @@ At equal capacity the 5080 minimum cache budget fell from 1,468 to 1,449 MiB. Ke
 
 **Inspect all 1,196 paired observations** in the [A800 results](results/a800_items.csv) and [RTX 5080 results](results/rtx5080_items.csv). The [audit guide](results/README.md) shows every gain, loss, unresolved count and length-stop count by task. Run `python -B verify_scores.py` to check these data against the summary and [102 document-level holdout records](results/rtx5080_holdout.csv).
 
-| Task | A800 BF16 → NVFP4 index | RTX 5080 FP8 → NVFP4 index |
+| Task | A800 · NVIDIA weights · BF16 → NVFP4 index | RTX 5080 · RadixArk weights · FP8 → NVFP4 index |
 |---|---:|---:|
 | GPQA Diamond | 169 → 171 / 198 | 137 → 139 / 198 |
 | IFBench strict | 134 → 134 / 300 | 67 → 68 / 300 |

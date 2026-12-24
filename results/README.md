@@ -34,13 +34,20 @@ The same net GPQA change of +2 comes from 6 changed correctness decisions on A80
 
 | Setting | A800 | RTX 5080 |
 |---|---|---|
-| Qwen4-35B-A3B checkpoint | NVIDIA NVFP4 | RadixArk NVFP4 |
+| Checkpoint and revision | [nvidia/Qwen4-35B-A3B-NVFP4](https://huggingface.co/nvidia/Qwen4-35B-A3B-NVFP4/tree/00b1f612ea8c24739c2fc38d010d92ce54349e22) (`00b1f612`) | [RadixArk/Qwen4-35B-A3B-NVFP4](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4/tree/b5e5f103d0413640b83981af5b9cb932fd0e6d53) (`b5e5f103`) |
 | Index reference → candidate | BF16 → NVFP4 emulation on SM80 | FP8 → NVFP4 prototype |
 | Main attention KV | BF16 | FP8 |
 | Context limit | 393,216 | 131,072 |
 | Reasoning effort | xhigh on all three tasks | off on all three tasks |
 | Generation | temperature 1.0, top-p 0.95, top-k 20, seed 5080 + item offset, up to 131,072 output tokens | greedy, seed 5080, 2,048-token GPQA and IFBench limit |
 | Comparison | separate GPUs and matched input tokens within the pair | same patched runtime for GPQA, stock FP8 versus patched NVFP4 for IFBench and AA-LCR |
+
+**Checkpoint provenance.** Both arms on each GPU loaded the same model weights. The A800 download verified the four NVIDIA weight shards against their published SHA-256 values. The RTX 5080 deployment notes pin the RadixArk revision, and the run logs show the local 11-shard checkpoint. The 5080 logs do not independently verify shard hashes.
+
+| GPU | Full Hugging Face revision |
+|---|---|
+| A800 | `00b1f612ea8c24739c2fc38d010d92ce54349e22` |
+| RTX 5080 | `b5e5f103d0413640b83981af5b9cb932fd0e6d53` |
 
 These are local benchmark runs with different settings from the model card. The SM80 implementation is experimental and outside the SM12x PR. Both studies predate validation on the exact submitted vLLM build.
 
