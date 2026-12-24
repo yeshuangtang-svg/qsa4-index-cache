@@ -1,0 +1,3 @@
+index_k,pages,capacity_tokens,layers,keys_per_page,bytes_per_key,index_bytes,pool_mib
+FP8,84,161912,10,528,128,56770560,1786.640625
+NVFP4,85,163840,10,528,72,32313600,1783.941650390625

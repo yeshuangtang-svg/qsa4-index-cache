@@ -2,6 +2,8 @@
 
 [Back to the project](../README.md) · [A800 pairs](a800_items.csv) · [RTX 5080 pairs](rtx5080_items.csv) · [RTX 5080 holdout](rtx5080_holdout.csv)
 
+**[RTX 5080 verification on PR head ff662c7](sm120/)** has its own 18-request dataset, [test results](sm120/tests.xml) and [offline checker](../verify_sm120.py). The earlier studies below used different protocols. They are kept separate from that validation run.
+
 Each GPU study covers 598 distinct benchmark items with one reference and one NVFP4-index response per item. IFBench strict and loose use the **same** 300 pairs. The separate 102-document holdout is a teacher-forced evaluation on the 5080.
 
 From the repository root run these offline checks using Python 3.10+ and the standard library.

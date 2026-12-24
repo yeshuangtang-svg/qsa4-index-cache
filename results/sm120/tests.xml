@@ -1,0 +1,4 @@
+<testsuite tests="2" errors="0" failures="0" skipped="0" time="10.135">
+  <testcase name="test_paged_scores" time="2.719" />
+  <testcase name="test_prepare" time="7.333" />
+</testsuite>

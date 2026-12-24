@@ -1,12 +1,26 @@
 # QSA4 · Smaller Qwen4 index keys in vLLM
 
-[Draft PR #77004](https://github.com/vllm-project/vllm/pull/77004) · [Patch](qsa4-index-cache.patch) · [Per-item scores](results/) · [Verify results](#verify-the-measurements) · [Try the patch](#try-the-patch)
+[vLLM PR #77004](https://github.com/vllm-project/vllm/pull/77004) · [SM120 validation](results/sm120/) · [Patch](qsa4-index-cache.patch) · [Per-item scores](results/) · [Verify results](#verify-the-measurements) · [Try the patch](#try-the-patch)
 
 Qwen4 sparse attention (QSA) builds a search index as it reads your prompt. QSA4 stores each pooled index key in **72 bytes**. The checkpoint weights, main attention KV and unpooled keys keep their original precision.
 
-**What does that buy on a 16 GiB RTX 5080?** At 128K context the index shrank by **43.75%**, saving **19.46 MiB**. That lowered the minimum shared cache budget by about **1.3%**. Decode time rose **2.68%** at 2,048 + 1,024 tokens and changed by **−0.16%** at 130,048 + 1,024 tokens in the same patched runtime.
+## RTX 5080 validation on the submitted commit
 
-> **Scope** · The vLLM patch targets NVIDIA SM12x. The 5080 results come from an earlier prototype. A800 results use a separate SM80 emulation path outside the PR. Validation on the exact PR head is pending.
+**[ff662c7](https://github.com/vllm-project/vllm/commit/ff662c75352d21360e5b74a9ef83d0594ae570fe) passed both SM120 tests and all 18 HTTP requests.** All six requests at the 128K limit completed with 256 generated tokens and no preemptions. The clean PR checkout used precompiled core and MoE extensions matching the parent wheel.
+
+| Input + output | FP8 E2E | NVFP4 E2E | Change in median time |
+|---|---:|---:|---:|
+| 2,048 + 256 | 21.085 s | 19.409 s | −7.95% |
+| 32,768 + 256 | 54.130 s | 50.925 s | −5.92% |
+| 130,816 + 256 | 151.145 s | 152.022 s | +0.58% |
+
+These are medians of three requests per cell, FP8 first. The 2K outputs varied within both arms. At each longer length, all six outputs matched. This smoke test establishes that the path runs at 128K. It cannot establish speedup or quality equivalence.
+
+With **1,792 MiB** reserved for the cache, the RadixArk run allocated 84 FP8 pages or 85 NVFP4 pages. Reported aggregate capacity increased from **161,912 to 163,840 tokens**. The context limit stayed at 131,072. A separate trace confirmed packed 72-byte keys during prefill and decode.
+
+[Validation report and commands](results/sm120/) · [18 requests](results/sm120/requests.csv) · [Cache](results/sm120/cache.csv) · [Test results](results/sm120/tests.xml) · [Trace](results/sm120/trace.csv)
+
+> **Scope** · The vLLM patch targets SM12x. The following accuracy, latency curves and equal-capacity results come from earlier prototypes. The NVIDIA checkpoint was tested separately on A800 using SM80 emulation outside this PR.
 
 ## How the index is compressed
 
@@ -28,7 +42,7 @@ Both approaches use nearest rounding and the same 72-byte payload. Trying five s
 
 See also vLLM's [MiniMax M3.1 implementation](https://github.com/vllm-project/vllm/pull/64111) and [Qwen4 main KV support](https://github.com/vllm-project/vllm/pull/72087).
 
-## Test configurations
+## Earlier benchmark configurations
 
 | GPU | Checkpoint and revision | Main KV | Index K | Context limit and reasoning |
 |---|---|---|---|---|
@@ -114,12 +128,13 @@ AA-LCR on the 5080 compares different runtime builds. A800 timings cover only th
 From a clone of this repository with Python 3.10+ and the standard library, run
 
 ```bash
+python -B verify_sm120.py
 python -B verify_scores.py
 python -B summarize.py
 python -B render_figures.py
 ```
 
-The scripts check the 1,196 paired item records and holdout metrics, verify 88 timing summaries and regenerate the three SVG figures. Raw prompts, answer keys, model outputs and weights are excluded. See the [audit guide](results/README.md) for the limits of independent verification.
+The scripts check the SM120 validation records, audit the 1,196 paired item records and holdout metrics, verify 88 timing summaries and regenerate the three SVG figures. Raw prompts, answer keys, model outputs and weights are excluded. See the [audit guide](results/README.md) for the limits of independent verification.
 
 In the data files, B0 denotes BF16, B1 FP8, A1 single-scale NVFP4 and A2 five-candidate NVFP4. H6 is a separate experimental prefix variant excluded from the patch and the curves.
 
@@ -135,7 +150,7 @@ git apply ../qsa4-index-cache/qsa4-index-cache.patch
 python -m pytest -q tests/models/quantization/test_qwen4_qsa_nvfp4.py
 ```
 
-The patch matches [the submitted commit](https://github.com/vllm-project/vllm/pull/77004/commits/ff662c75352d21360e5b74a9ef83d0594ae570fe). The checkpoint-free tests cover preparation and paged scoring with CUDA graph replay. Two tests passed on an earlier 5080 overlay. CPU-only runs skip both tests.
+The patch matches [the submitted commit](https://github.com/vllm-project/vllm/pull/77004/commits/ff662c75352d21360e5b74a9ef83d0594ae570fe). The checkpoint-free tests cover preparation and paged scoring with CUDA graph replay. Both tests passed on the RTX 5080 at the linked commit. CPU-only runs skip both tests.
 
 For a matched Qwen4Exp comparison change only the attention setting between runs.
 
