@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 478" width="1080" height="478" role="img" aria-labelledby="title">
+<title id="title">Decode time change against FP8 in the same build</title>
+<g font-family="Arial,Helvetica,sans-serif">
+<rect x="0" y="0" width="1080" height="478" fill="#f5f8fb" rx="0"/>
+<text x="36" y="37" font-size="16" fill="#00786e" text-anchor="start" font-weight="700">03    /    RTX 5080     ·     FREE GENERATION</text>
+<text x="36" y="78" font-size="30" fill="#11273e" text-anchor="start" font-weight="700">Decode time change against FP8 in the same build</text>
+<text x="36" y="109" font-size="18" fill="#435d72" text-anchor="start" font-weight="400">Median of paired changes in ms/token. Positive means slower. Each point represents 10 or 20 pairs.</text>
+<rect x="36" y="132" width="494" height="284" fill="white" rx="12"/>
+<text x="56" y="164" font-size="20" fill="#11273e" text-anchor="start" font-weight="700">256 output tokens</text>
+<text x="97" y="371" font-size="16" fill="#435d72" text-anchor="end" font-weight="400">-1%</text>
+<line x1="111" y1="365" x2="479" y2="365" stroke="#d9e3eb" stroke-width="1" stroke-dasharray="none"/>
+<text x="97" y="328" font-size="16" fill="#435d72" text-anchor="end" font-weight="400">0%</text>
+<line x1="111" y1="322" x2="479" y2="322" stroke="#435d72" stroke-width="1.5" stroke-dasharray="none"/>
+<text x="97" y="285" font-size="16" fill="#435d72" text-anchor="end" font-weight="400">1%</text>
+<line x1="111" y1="279" x2="479" y2="279" stroke="#d9e3eb" stroke-width="1" stroke-dasharray="none"/>
+<text x="97" y="242" font-size="16" fill="#a04c0b" text-anchor="end" font-weight="400">2%</text>
+<line x1="111" y1="236" x2="479" y2="236" stroke="#a04c0b" stroke-width="1" stroke-dasharray="6 4"/>
+<text x="97" y="199" font-size="16" fill="#435d72" text-anchor="end" font-weight="400">3%</text>
+<line x1="111" y1="193" x2="479" y2="193" stroke="#d9e3eb" stroke-width="1" stroke-dasharray="none"/>
+<line x1="111.0" y1="252.91" x2="233.67" y2="321.43" stroke="#00786e" stroke-width="3" stroke-dasharray="none"/>
+<line x1="233.67" y1="321.43" x2="295.0" y2="237.03" stroke="#00786e" stroke-width="3" stroke-dasharray="none"/>
+<line x1="295.0" y1="237.03" x2="356.33" y2="327.73" stroke="#00786e" stroke-width="3" stroke-dasharray="none"/>
+<line x1="356.33" y1="327.73" x2="417.67" y2="355.99" stroke="#00786e" stroke-width="3" stroke-dasharray="none"/>
+<line x1="417.67" y1="355.99" x2="478.83" y2="331.51" stroke="#00786e" stroke-width="3" stroke-dasharray="none"/>
+<rect x="106.0" y="247.91" width="10" height="10" fill="#00786e" rx="5"/>
+<rect x="121.0" y="241.91" width="62" height="19" fill="white" rx="3"/>
+<text x="152.0" y="255.91" font-size="16" fill="#00786e" text-anchor="middle" font-weight="700">+1.61%</text>
+<text x="111.0" y="396" font-size="16" fill="#435d72" text-anchor="middle" font-weight="400">2K</text>
+<rect x="228.67" y="316.43" width="10" height="10" fill="#00786e" rx="5"/>
+<rect x="202.67" y="332.43" width="62" height="19" fill="white" rx="3"/>
+<text x="233.67" y="346.43" font-size="16" fill="#00786e" text-anchor="middle" font-weight="700">+0.01%</text>
+<text x="233.67" y="396" font-size="16" fill="#435d72" text-anchor="middle" font-weight="400">8K</text>
+<rect x="290.0" y="232.03" width="10" height="10" fill="#00786e" rx="5"/>
+<rect x="264.0" y="207.03" width="62" height="19" fill="white" rx="3"/>
+<text x="295.0" y="221.03" font-size="16" fill="#00786e" text-anchor="middle" font-weight="700">+1.98%</text>
+<text x="295.0" y="396" font-size="16" fill="#435d72" text-anchor="middle" font-weight="400">16K</text>
+<rect x="351.33" y="322.73" width="10" height="10" fill="#00786e" rx="5"/>
+<rect x="356.33" y="298.73" width="62" height="19" fill="white" rx="3"/>
+<text x="387.33" y="312.73" font-size="16" fill="#00786e" text-anchor="middle" font-weight="700">-0.13%</text>
+<text x="356.33" y="396" font-size="16" fill="#435d72" text-anchor="middle" font-weight="400">32K</text>
+<rect x="412.67" y="350.99" width="10" height="10" fill="#00786e" rx="5"/>
+<rect x="386.67" y="323.99" width="62" height="19" fill="white" rx="3"/>
+<text x="417.67" y="337.99" font-size="16" fill="#00786e" text-anchor="middle" font-weight="700">-0.79%</text>
+<text x="417.67" y="396" font-size="16" fill="#435d72" text-anchor="middle" font-weight="400">64K</text>
+<rect x="473.83" y="326.51" width="10" height="10" fill="#00786e" rx="5"/>
+<rect x="447.83" y="303.51" width="62" height="19" fill="white" rx="3"/>
+<text x="478.83" y="317.51" font-size="16" fill="#00786e" text-anchor="middle" font-weight="700">-0.22%</text>
+<text x="478.83" y="396" font-size="16" fill="#435d72" text-anchor="middle" font-weight="400">127.75K</text>
+<rect x="550" y="132" width="494" height="284" fill="white" rx="12"/>
+<text x="570" y="164" font-size="20" fill="#11273e" text-anchor="start" font-weight="700">1,024 output tokens</text>
+<text x="611" y="371" font-size="16" fill="#435d72" text-anchor="end" font-weight="400">-1%</text>
+<line x1="625" y1="365" x2="993" y2="365" stroke="#d9e3eb" stroke-width="1" stroke-dasharray="none"/>
+<text x="611" y="328" font-size="16" fill="#435d72" text-anchor="end" font-weight="400">0%</text>
+<line x1="625" y1="322" x2="993" y2="322" stroke="#435d72" stroke-width="1.5" stroke-dasharray="none"/>
+<text x="611" y="285" font-size="16" fill="#435d72" text-anchor="end" font-weight="400">1%</text>
+<line x1="625" y1="279" x2="993" y2="279" stroke="#d9e3eb" stroke-width="1" stroke-dasharray="none"/>
+<text x="611" y="242" font-size="16" fill="#a04c0b" text-anchor="end" font-weight="400">2%</text>
+<line x1="625" y1="236" x2="993" y2="236" stroke="#a04c0b" stroke-width="1" stroke-dasharray="6 4"/>
+<text x="611" y="199" font-size="16" fill="#435d72" text-anchor="end" font-weight="400">3%</text>
+<line x1="625" y1="193" x2="993" y2="193" stroke="#d9e3eb" stroke-width="1" stroke-dasharray="none"/>
+<line x1="625.0" y1="206.97" x2="747.67" y2="324.52" stroke="#395ac4" stroke-width="3" stroke-dasharray="none"/>
+<line x1="747.67" y1="324.52" x2="992.31" y2="328.98" stroke="#395ac4" stroke-width="3" stroke-dasharray="none"/>
+<rect x="620.0" y="201.97" width="10" height="10" fill="#395ac4" rx="5"/>
+<rect x="635.0" y="195.97" width="62" height="19" fill="white" rx="3"/>
+<text x="666.0" y="209.97" font-size="16" fill="#395ac4" text-anchor="middle" font-weight="700">+2.68%</text>
+<text x="625.0" y="396" font-size="16" fill="#435d72" text-anchor="middle" font-weight="400">2K</text>
+<rect x="742.67" y="319.52" width="10" height="10" fill="#395ac4" rx="5"/>
+<rect x="716.67" y="335.52" width="62" height="19" fill="white" rx="3"/>
+<text x="747.67" y="349.52" font-size="16" fill="#395ac4" text-anchor="middle" font-weight="700">-0.06%</text>
+<text x="747.67" y="396" font-size="16" fill="#435d72" text-anchor="middle" font-weight="400">8K</text>
+<rect x="987.31" y="323.98" width="10" height="10" fill="#395ac4" rx="5"/>
+<rect x="961.31" y="300.98" width="62" height="19" fill="white" rx="3"/>
+<text x="992.31" y="314.98" font-size="16" fill="#395ac4" text-anchor="middle" font-weight="700">-0.16%</text>
+<text x="992.31" y="396" font-size="16" fill="#435d72" text-anchor="middle" font-weight="400">127K</text>
+<text x="36" y="452" font-size="18" fill="#435d72" text-anchor="start" font-weight="400">Input tokens (log scale, 1K = 1,024)     ·     Dashed line = +2% regression threshold</text>
+</g></svg>

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 385" width="1080" height="385" role="img" aria-labelledby="title">
+<title id="title">Memory for pooled index keys</title>
+<g font-family="Arial,Helvetica,sans-serif">
+<rect x="0" y="0" width="1080" height="385" fill="#f5f8fb" rx="0"/>
+<text x="36" y="37" font-size="16" fill="#00786e" text-anchor="start" font-weight="700">02    /    EQUAL CAPACITY</text>
+<text x="36" y="78" font-size="30" fill="#11273e" text-anchor="start" font-weight="700">Memory for pooled index keys</text>
+<rect x="36" y="102" width="494" height="221" fill="white" rx="12"/>
+<text x="56" y="138" font-size="23" fill="#11273e" text-anchor="start" font-weight="700">RTX 5080</text>
+<text x="56" y="166" font-size="18" fill="#435d72" text-anchor="start" font-weight="400">69 pages · 128K context</text>
+<text x="56" y="209" font-size="18" fill="#395ac4" text-anchor="start" font-weight="700">FP8</text>
+<rect x="144" y="191" width="235" height="21" fill="#edf1f6" rx="3"/>
+<rect x="144" y="191" width="235.0" height="21" fill="#395ac4" rx="3"/>
+<text x="508" y="209" font-size="18" fill="#11273e" text-anchor="end" font-weight="700">44.47 MiB</text>
+<text x="56" y="248" font-size="18" fill="#00786e" text-anchor="start" font-weight="700">NVFP4</text>
+<rect x="144" y="230" width="235" height="21" fill="#edf1f6" rx="3"/>
+<rect x="144" y="230" width="132.188" height="21" fill="#00786e" rx="3"/>
+<text x="508" y="248" font-size="18" fill="#11273e" text-anchor="end" font-weight="700">25.02 MiB</text>
+<text x="56" y="296" font-size="21" fill="#00786e" text-anchor="start" font-weight="700">19.46 MiB saved   /   43.75% smaller</text>
+<rect x="550" y="102" width="494" height="221" fill="white" rx="12"/>
+<text x="570" y="138" font-size="23" fill="#11273e" text-anchor="start" font-weight="700">A800</text>
+<text x="570" y="166" font-size="18" fill="#435d72" text-anchor="start" font-weight="400">1,024 blocks · SM80 emulation</text>
+<text x="570" y="209" font-size="18" fill="#395ac4" text-anchor="start" font-weight="700">BF16</text>
+<rect x="658" y="191" width="235" height="21" fill="#edf1f6" rx="3"/>
+<rect x="658" y="191" width="235.0" height="21" fill="#395ac4" rx="3"/>
+<text x="1022" y="209" font-size="18" fill="#11273e" text-anchor="end" font-weight="700">680.00 MiB</text>
+<text x="570" y="248" font-size="18" fill="#00786e" text-anchor="start" font-weight="700">NVFP4</text>
+<rect x="658" y="230" width="235" height="21" fill="#edf1f6" rx="3"/>
+<rect x="658" y="230" width="66.094" height="21" fill="#00786e" rx="3"/>
+<text x="1022" y="248" font-size="18" fill="#11273e" text-anchor="end" font-weight="700">191.25 MiB</text>
+<text x="570" y="296" font-size="21" fill="#00786e" text-anchor="start" font-weight="700">488.75 MiB saved   /   71.88% smaller</text>
+<text x="36" y="361" font-size="18" fill="#435d72" text-anchor="start" font-weight="400">Each panel scales to its own reference. Savings apply only to the pooled keys. Values round independently.</text>
+</g></svg>

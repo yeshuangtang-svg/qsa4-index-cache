@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 408" width="1080" height="408" role="img" aria-labelledby="title">
+<title id="title">From four tokens to one 72-byte index key</title>
+<g font-family="Arial,Helvetica,sans-serif">
+<rect x="0" y="0" width="1080" height="408" fill="#f5f8fb" rx="0"/>
+<text x="36" y="37" font-size="16" fill="#00786e" text-anchor="start" font-weight="700">01    /    QSA INDEXER</text>
+<text x="36" y="78" font-size="30" fill="#11273e" text-anchor="start" font-weight="700">From four tokens to one 72-byte index key</text>
+<rect x="36" y="105" width="231" height="183" fill="white" rx="12"/>
+<text x="52" y="138" font-size="22" fill="#11273e" text-anchor="start" font-weight="700">1   Pool</text>
+<text x="277" y="205" font-size="23" fill="#435d72" text-anchor="middle" font-weight="700">→</text>
+<rect x="288" y="105" width="231" height="183" fill="white" rx="12"/>
+<text x="304" y="138" font-size="22" fill="#11273e" text-anchor="start" font-weight="700">2   Group</text>
+<text x="529" y="205" font-size="23" fill="#435d72" text-anchor="middle" font-weight="700">→</text>
+<rect x="540" y="105" width="231" height="183" fill="white" rx="12"/>
+<text x="556" y="138" font-size="22" fill="#11273e" text-anchor="start" font-weight="700">3   Quantize</text>
+<text x="781" y="205" font-size="23" fill="#435d72" text-anchor="middle" font-weight="700">→</text>
+<rect x="792" y="105" width="231" height="183" fill="white" rx="12"/>
+<text x="808" y="138" font-size="22" fill="#11273e" text-anchor="start" font-weight="700">4   Pack</text>
+<rect x="54" y="164" width="43" height="38" fill="#e4edff" rx="5"/>
+<text x="75" y="190" font-size="18" fill="#395ac4" text-anchor="middle" font-weight="700">t0</text>
+<rect x="104" y="164" width="43" height="38" fill="#e4edff" rx="5"/>
+<text x="125" y="190" font-size="18" fill="#395ac4" text-anchor="middle" font-weight="700">t1</text>
+<rect x="154" y="164" width="43" height="38" fill="#e4edff" rx="5"/>
+<text x="175" y="190" font-size="18" fill="#395ac4" text-anchor="middle" font-weight="700">t2</text>
+<rect x="204" y="164" width="43" height="38" fill="#e4edff" rx="5"/>
+<text x="225" y="190" font-size="18" fill="#395ac4" text-anchor="middle" font-weight="700">t3</text>
+<rect x="306" y="164" width="20" height="38" fill="#00786e" rx="3"/>
+<rect x="331" y="164" width="20" height="38" fill="#9adcd3" rx="3"/>
+<rect x="356" y="164" width="20" height="38" fill="#9adcd3" rx="3"/>
+<rect x="381" y="164" width="20" height="38" fill="#9adcd3" rx="3"/>
+<rect x="406" y="164" width="20" height="38" fill="#9adcd3" rx="3"/>
+<rect x="431" y="164" width="20" height="38" fill="#9adcd3" rx="3"/>
+<rect x="456" y="164" width="20" height="38" fill="#9adcd3" rx="3"/>
+<rect x="481" y="164" width="20" height="38" fill="#9adcd3" rx="3"/>
+<rect x="555" y="164" width="36" height="38" fill="#e4edff" rx="4"/>
+<text x="573" y="189" font-size="16" fill="#395ac4" text-anchor="middle" font-weight="700">0.8</text>
+<rect x="596" y="164" width="36" height="38" fill="#e4edff" rx="4"/>
+<text x="614" y="189" font-size="16" fill="#395ac4" text-anchor="middle" font-weight="700">0.9</text>
+<rect x="637" y="164" width="36" height="38" fill="#e4edff" rx="4"/>
+<text x="655" y="189" font-size="16" fill="#395ac4" text-anchor="middle" font-weight="700">1</text>
+<rect x="678" y="164" width="36" height="38" fill="#e4edff" rx="4"/>
+<text x="696" y="189" font-size="16" fill="#395ac4" text-anchor="middle" font-weight="700">1.1</text>
+<rect x="719" y="164" width="36" height="38" fill="#e4edff" rx="4"/>
+<text x="737" y="189" font-size="16" fill="#395ac4" text-anchor="middle" font-weight="700">1.5</text>
+<rect x="810" y="164" width="176" height="38" fill="#00786e" rx="4"/>
+<rect x="988" y="164" width="22" height="38" fill="#395ac4" rx="3"/>
+<text x="898" y="190" font-size="18" fill="white" text-anchor="middle" font-weight="700">64 B</text>
+<text x="52" y="239" font-size="19" fill="#11273e" text-anchor="start" font-weight="700">4 tokens → 1 key</text>
+<text x="52" y="265" font-size="18" fill="#435d72" text-anchor="start" font-weight="400">128 dimensions</text>
+<text x="304" y="239" font-size="19" fill="#11273e" text-anchor="start" font-weight="700">8 groups of 16</text>
+<text x="304" y="265" font-size="18" fill="#435d72" text-anchor="start" font-weight="400">1 scale per group</text>
+<text x="556" y="239" font-size="19" fill="#11273e" text-anchor="start" font-weight="700">Base = max |x| / 6</text>
+<text x="556" y="265" font-size="18" fill="#435d72" text-anchor="start" font-weight="400">Minimize error</text>
+<text x="808" y="239" font-size="19" fill="#11273e" text-anchor="start" font-weight="700">64 B of FP4 values</text>
+<text x="808" y="265" font-size="18" fill="#435d72" text-anchor="start" font-weight="400">+ 8 B of FP8 scales</text>
+<rect x="36" y="308" width="1008" height="78" fill="#11273e" rx="12"/>
+<text x="56" y="340" font-size="20" fill="white" text-anchor="start" font-weight="700">Prefill &amp; decode</text>
+<text x="249" y="340" font-size="20" fill="#b8f5e9" text-anchor="start" font-weight="400">Unpack keys in Triton  →  score with FP8 queries  →  select blocks</text>
+<text x="56" y="368" font-size="18" fill="white" text-anchor="start" font-weight="400">Model weights, unpooled keys and the main attention KV cache keep their original precision.</text>
+</g></svg>

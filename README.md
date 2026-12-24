@@ -1,69 +1,129 @@
-# QSA4 · NVFP4 index keys for Qwen4 in vLLM
+# QSA4 · Smaller Qwen4 index keys in vLLM
 
-[Draft vLLM PR #77004](https://github.com/vllm-project/vllm/pull/77004) · [Patch](qsa4-index-cache.patch) · [Measurements](results/) · [Audit benchmark scores](results/README.md) · [Recompute timings](summarize.py)
+[Draft PR #77004](https://github.com/vllm-project/vllm/pull/77004) · [Patch](qsa4-index-cache.patch) · [Per-item scores](results/) · [Verify results](#verify-the-measurements) · [Try the patch](#try-the-patch)
 
-**Can an already quantized Qwen4 model use less memory for long prompts?** Yes, within a specific cache. Both studies used NVFP4 model weights from different publishers. During inference, Qwen4 sparse attention (QSA) also creates an index of the input. We compress the pooled keys in that index to **72 bytes per key**, saving **43.75% over FP8**. At 128K on our RTX 5080 with RadixArk weights this saved **19.46 MiB**, or about **1.3% of the shared cache budget**.
+Qwen4 sparse attention (QSA) builds a search index as it reads your prompt. QSA4 stores each pooled index key in **72 bytes**. The checkpoint weights, main attention KV and unpooled keys keep their original precision.
 
-## What changes
+**What does that buy on a 16 GiB RTX 5080?** At 128K context the index shrank by **43.75%**, saving **19.46 MiB**. That lowered the minimum shared cache budget by about **1.3%**. Decode time rose **2.68%** at 2,048 + 1,024 tokens and changed by **−0.16%** at 130,048 + 1,024 tokens in the same patched runtime.
 
-```text
-Token representations
-  ├─ Main K and V ────────────────────────────────► attention on selected blocks
-  │                                                           ▲
-  └─ Index keys → pool four tokens → store 72 B → score → select blocks
-                                                  ▲
-                                         FP8 index queries
+> **Scope** · The vLLM patch targets NVIDIA SM12x. The 5080 results come from an earlier prototype. A800 results use a separate SM80 emulation path outside the PR. Validation on the exact PR head is pending.
+
+## How the index is compressed
+
+![Quantization pipeline. Pool four tokens into a 128-dimensional key, split into eight groups of 16, test five scales per group and pack the selected values and scales.](figures/quantization.svg)
+
+For each group, start with `max(abs(x)) / 6`. Multiply by 1.0, 0.8, 0.9, 1.1 and 1.5, clamp to the supported scale range and round each scale to FP8 E4M3. Round the normalized values to their nearest FP4 E2M1 codes. Keep the candidate with the lowest sum of squared reconstruction errors. Only the winning codes and scale are stored.
+
+The row contains **64 bytes of FP4 values + 8 bytes of FP8 scales**. Triton unpacks the key during prefill and decode scoring. Queries remain FP8. A small score change can alter the block selection and the generated text.
+
+### How this relates to qwengine
+
+| Design choice | [qwengine #38](https://github.com/satellitedown/qwengine/pull/38) | [QSA4 for vLLM](qsa4-index-cache.patch#L293-L319) |
+|---|---|---|
+| Scale selection | [One scale from the absolute maximum](https://github.com/satellitedown/qwengine/blob/7c48d8288c602de343580355b00bf683909fcffc/src/kernels/qsa/indexer.cu#L128-L150) | Five candidates per group, minimum squared error |
+| Representation | E2M1, one E4M3 scale per 16 values | Same format and group size |
+| Implementation | CUDA in qwengine | Triton in vLLM QSA preparation and scoring |
+
+Both approaches use nearest rounding and the same 72-byte payload. Trying five scales adds encoding work. The results below compare index formats within vLLM. We have no matched cross-engine speed or accuracy comparison with qwengine.
+
+See also vLLM's [MiniMax M3.1 implementation](https://github.com/vllm-project/vllm/pull/64111) and [Qwen4 main KV support](https://github.com/vllm-project/vllm/pull/72087).
+
+## Test configurations
+
+| GPU | Checkpoint and revision | Main KV | Index K | Context limit and reasoning |
+|---|---|---|---|---|
+| RTX 5080 | [RadixArk/Qwen4-35B-A3B-NVFP4](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4/tree/b5e5f103d0413640b83981af5b9cb932fd0e6d53) `b5e5f103` | FP8 | FP8 → NVFP4 | 128K, reasoning off |
+| A800 | [nvidia/Qwen4-35B-A3B-NVFP4](https://huggingface.co/nvidia/Qwen4-35B-A3B-NVFP4/tree/00b1f612ea8c24739c2fc38d010d92ce54349e22) `00b1f612` | BF16 | BF16 → NVFP4 | 384K, xhigh |
+
+Each study held weights and main KV precision fixed. Compare the two index formats **within each GPU**. [Provenance and sampling settings](results/README.md#how-the-runs-differ) include full revision IDs, generation limits and judge settings.
+
+## Memory at equal capacity
+
+![Each panel uses its own baseline. RTX 5080 saves 19.46 MiB over FP8. A800 emulation saves 488.75 MiB over BF16.](figures/memory.svg)
+
+| Pooled key storage | Reference | NVFP4 | Saved | Reduction |
+|---|---:|---:|---:|---:|
+| RTX 5080 · 69 pages | 44.47 MiB | 25.02 MiB | **19.46 MiB** | 43.75% |
+| A800 · 1,024 blocks | 680.00 MiB | 191.25 MiB | **488.75 MiB** | 71.88% |
+
+The 5080 minimum cache budget went from **1,468 to 1,449 MiB**. With a fixed allocation, the engine can use the space for more cache capacity. The A800 calculation uses 1,024 blocks × 272 rows × 10 layers × 256 or 72 bytes. Its baseline stores twice as many bytes per key as FP8 and its pool is larger.
+
+[Page accounting](results/prefix_capacity.csv) · [Equal-capacity trials](results/memory_equal_capacity.csv)
+
+## Accuracy and language modeling
+
+| Benchmark | RTX 5080 · FP8 | RTX 5080 · NVFP4 | A800 · BF16 | A800 · NVFP4 emulation |
+|---|---:|---:|---:|---:|
+| GPQA Diamond | 137/198 | 139/198 | 169/198 | 171/198 |
+| IFBench strict | 67/300 | 68/300 | 134/300 | 134/300 |
+| IFBench loose | 87/300 | 87/300 | 158/300 | 162/300 |
+| AA-LCR · local judge | 61/98 | 61/98 | 82/93 | 82/93 |
+
+Each device ran 598 pairs. Both IFBench metrics use the same 300 pairs. Seven A800 and two RTX 5080 AA-LCR pairs lacked a decision on at least one side. On the 5080, GPQA used the same patched runtime for both arms. IFBench and AA-LCR compared stock FP8 with a patched build.
+
+**Equal scores can hide changes.** On A800, both formats passed 134 strict IFBench items. The NVFP4 run gained 16 items and lost 16 others. The observed scores do not establish accuracy equivalence.
+
+| RTX 5080 holdout · 102 documents, 755,354 target tokens | FP8 | NVFP4 |
+|---|---:|---:|
+| Mean negative log likelihood | 0.746483 | 0.746287 |
+| Perplexity | 2.109569 | 2.109153 |
+
+PPL changed by −0.0197% (95% interval −0.0973% to +0.0471%). Final top-1 tokens matched on 100/102 documents. Mean KL was 0.0284.
+
+[A800 scores](results/a800_items.csv) · [RTX 5080 scores](results/rtx5080_items.csv) · [Holdout losses](results/rtx5080_holdout.csv) · [Gains, losses and exclusions](results/README.md)
+
+## Latency and trade-offs
+
+### RTX 5080 · same runtime, free generation
+
+![Decode time change versus FP8 by prompt length, split by output length. A positive value means slower. The largest regression was 2.68% at 2,048 inputs and 1,024 outputs.](figures/decode.svg)
+
+The 2,048 + 1,024 case exceeded the 2% regression threshold in the [archived analysis](results/noninferiority.csv). The 2,048 + 256 and 16,384 + 256 cases were inconclusive against that threshold. Each point is a measured workload. Lines connect observations only within an output length.
+
+| Input + output tokens | FP8 ms/token | NVFP4 ms/token | Paired change | NVFP4 faster |
+|---|---:|---:|---:|---:|
+| 2,048 + 256 | 18.615 | 18.915 | +1.61% | 1/20 |
+| 8,192 + 256 | 18.352 | 18.374 | +0.01% | 9/20 |
+| 16,384 + 256 | 19.091 | 19.476 | +1.98% | 0/20 |
+| 32,768 + 256 | 19.276 | 19.255 | -0.13% | 6/10 |
+| 65,536 + 256 | 19.479 | 19.325 | -0.79% | 10/10 |
+| 130,816 + 256 | 20.669 | 20.608 | -0.22% | 9/10 |
+| 2,048 + 1,024 | 18.763 | 19.246 | +2.68% | 0/20 |
+| 8,192 + 1,024 | 18.967 | 18.959 | -0.06% | 14/20 |
+| 130,048 + 1,024 | 20.615 | 20.578 | -0.16% | 9/10 |
+
+[Free generation](results/performance_free.csv) · [Fixed token runs](results/performance_fixed.csv) · [Protocol comparison](results/contrast.csv)
+
+### End-to-end request and batch time
+
+| GPU and reference | Workload | Reference | NVFP4 | Paired change | NVFP4 faster |
+|---|---|---:|---:|---:|---:|
+| RTX 5080 · stock FP8 | AA-LCR, 1 request | 158.35 s | 179.61 s | +13.27% | 4/100 |
+| A800 · BF16 | AA-LCR, batch of 4 | 56.30 s | 120.75 s | +106.78% | 0/7 |
+| A800 · BF16 | GPQA, batch of 4 | 73.37 s | 51.99 s | +0.97% | 3/7 |
+| A800 · BF16 | IFBench, batch of 4 | 99.43 s | 102.97 s | −8.98% | 6/8 |
+
+**Reading both latency tables.** Time columns are medians for each arm. The paired change is the median of `100 × (NVFP4 / reference − 1)` across matched runs. Positive values mean slower. The ratio of separate medians can have the opposite sign, as in the A800 GPQA and IFBench rows.
+
+AA-LCR on the 5080 compares different runtime builds. A800 timings cover only the 22 matched batches that passed peer checks at both measurement boundaries, using separate cards. Output lengths varied. These results include the full cost of generation and cannot isolate the quantizer's cost.
+
+[RTX 5080 paired times](results/aalcr_paired_seconds.csv) · [A800 batch observations](results/a800_batches.csv)
+
+## Verify the measurements
+
+From a clone of this repository with Python 3.10+ and the standard library, run
+
+```bash
+python -B verify_scores.py
+python -B summarize.py
+python -B render_figures.py
 ```
 
-One pooled key has 128 elements. Each group of 16 gets an E4M3 scale selected from five candidates by squared reconstruction error. The row stores 64 bytes of E2M1 values and eight scale bytes. Prefill and decode scoring unpack the keys inside the Triton kernels. The raw key ring, main attention cache and checkpoint keep their own precision. The feature is opt-in. A small scoring error can change the selected blocks and generated tokens.
+The scripts check the 1,196 paired item records and holdout metrics, verify 88 timing summaries and regenerate the three SVG figures. Raw prompts, answer keys, model outputs and weights are excluded. See the [audit guide](results/README.md) for the limits of independent verification.
 
-[qwengine #38](https://github.com/satellitedown/qwengine/pull/38) previously implemented NVFP4 QSA block keys in another engine, also with one scale per 16 elements. Related vLLM implementations include [MiniMax M3.1 index quantization](https://github.com/vllm-project/vllm/pull/64111) and [Qwen4 main KV quantization](https://github.com/vllm-project/vllm/pull/72087). This patch targets the **Qwen4 pooled index key** on NVIDIA SM12x.
+In the data files, B0 denotes BF16, B1 FP8, A1 single-scale NVFP4 and A2 five-candidate NVFP4. H6 is a separate experimental prefix variant excluded from the patch and the curves.
 
-## Test checkpoints and cache settings
-
-| GPU, checkpoint revision and main KV | Reference index → packed index | Capacity held fixed | Pooled index memory | Saved |
-|---|---|---|---:|---:|
-| RTX 5080 · [RadixArk/Qwen4-35B-A3B-NVFP4](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4/tree/b5e5f103d0413640b83981af5b9cb932fd0e6d53) (`b5e5f103`) · FP8 main KV | FP8 → NVFP4 | 69 pages, 128K context | 44.47 → 25.02 MiB | 19.46 MiB |
-| A800 · [nvidia/Qwen4-35B-A3B-NVFP4](https://huggingface.co/nvidia/Qwen4-35B-A3B-NVFP4/tree/00b1f612ea8c24739c2fc38d010d92ce54349e22) (`00b1f612`) · BF16 main KV | BF16 → NVFP4 | 1,024 blocks, 272 rows × 10 layers per block | 680 → 191.25 MiB | 488.75 MiB |
-
-Each GPU used the same checkpoint for both index formats. [Revision records and evaluation settings](results/README.md#how-the-runs-differ) identify the two snapshots. The second row uses a separate **SM80 emulation** experiment with CPU PLE. The submitted patch does not support A800. The first row used an earlier prototype. Running the exact PR head with the NVIDIA checkpoint on SM120 is still pending. Differences in cache capacity and reference precision preclude comparing the two savings directly.
-
-At equal capacity the 5080 minimum cache budget fell from 1,468 to 1,449 MiB. Keeping a fixed allocation can instead leave more capacity in the pool. See [equal-capacity trials](results/memory_equal_capacity.csv) and [page accounting](results/prefix_capacity.csv).
-
-### Quality
-
-**Inspect all 1,196 paired observations** in the [A800 results](results/a800_items.csv) and [RTX 5080 results](results/rtx5080_items.csv). The [audit guide](results/README.md) shows every gain, loss, unresolved count and length-stop count by task. Run `python -B verify_scores.py` to check these data against the summary and [102 document-level holdout records](results/rtx5080_holdout.csv).
-
-| Task | A800 · NVIDIA weights · BF16 → NVFP4 index | RTX 5080 · RadixArk weights · FP8 → NVFP4 index |
-|---|---:|---:|
-| GPQA Diamond | 169 → 171 / 198 | 137 → 139 / 198 |
-| IFBench strict | 134 → 134 / 300 | 67 → 68 / 300 |
-| IFBench loose | 158 → 162 / 300 | 87 → 87 / 300 |
-| AA-LCR, locally judged paired examples | 82 → 82 / 93 | 61 → 61 / 98 |
-
-[Counts](results/benchmarks.csv) exclude 7 and 2 unresolved AA-LCR pairs respectively. IFBench used xhigh reasoning on A800 and thinking disabled on the 5080. On the 5080, IFBench and AA-LCR compare stock FP8 against a patched runtime. Compare within each column only.
-
-The 5080 [holdout](results/quality.csv) covered 102 documents and 755,354 target tokens. PPL changed from 2.109569 to 2.109153 (−0.0197%, 95% interval −0.0973% to +0.0471%). Final top-1 tokens matched on 100/102 documents and mean KL was 0.0284. Similar aggregate scores do not establish output equivalence.
-
-### Latency costs
-
-Positive percentages indicate longer time. With both formats in the same patched runtime, [free generation](results/performance_free.csv) produced these median paired changes in decode time.
-
-| Prompt + output tokens | Pairs | Change |
-|---|---:|---:|
-| 2,048 + 1,024 | 20 | +2.68% |
-| 16,384 + 256 | 20 | +1.98% |
-| 32,768 + 256 | 10 | −0.13% |
-| 65,536 + 256 | 10 | −0.79% |
-| 130,048 + 1,024 | 10 | −0.16% |
-
-Against **stock FP8**, [100 paired AA-LCR requests](results/aalcr_paired_seconds.csv) took 13.27% longer at the median on the 5080, with 96 slower pairs. Builds and generated lengths differed. The [A800 observations](results/a800_batches.csv) used separate cards and different output lengths. Seven four-request AA-LCR batches were 106.78% slower at the median under emulation. These measurements cannot isolate the kernel cost. We make no general speedup claim.
-
-## Inspect and test
-
-Run `python summarize.py` here with Python 3.10+ and the standard library. It checks all 88 timing summaries from [fixed](results/performance_fixed.csv) and free runs against [archived statistics](results/noninferiority.csv). The change is the median of paired percentages, computed as `100 × (candidate / reference − 1)` for each pair. [Protocol comparison](results/contrast.csv) separates fixed and free generation.
-
-In the tables, B0 denotes BF16, B1 FP8, A1 a basic NVFP4 scale and A2 five-candidate NVFP4. H6 is a separate experimental FP8-prefix variant excluded from the patch. The published data include item-level scores, document-level losses and paired timings. They omit prompts, generated text, model weights and private runtime files.
+## Try the patch
 
 To test the patch, use a clean vLLM checkout next to this repository on an SM120 machine. From the vLLM checkout run
 
