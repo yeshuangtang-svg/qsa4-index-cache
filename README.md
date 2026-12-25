@@ -1,10 +1,29 @@
 # QSA4 · Smaller Qwen4 index keys in vLLM
 
-[vLLM PR #77004](https://github.com/vllm-project/vllm/pull/77004) · [SM120 validation](results/sm120/) · [Patch](qsa4-index-cache.patch) · [Per-item scores](results/) · [Verify results](#verify-the-measurements) · [Try the patch](#try-the-patch)
+[vLLM PR #77004](https://github.com/vllm-project/vllm/pull/77004) · [Dual NVFP4 results](results/dual-nvfp4/) · [SM120 tests](results/sm120/) · [Patch](qsa4-index-cache.patch) · [Per-item scores](results/) · [Verify results](#verify-the-measurements) · [Try the patch](#try-the-patch)
 
-Qwen4 sparse attention (QSA) builds a search index as it reads your prompt. QSA4 stores each pooled index key in **72 bytes**. The checkpoint weights, main attention KV and unpooled keys keep their original precision.
+Qwen4 sparse attention (QSA) builds a search index as it reads your prompt. QSA4 reduces each pooled index key from **128 to 72 bytes (43.75% less storage)**. You choose the main attention KV format independently. Checkpoint weights and unpooled keys keep their original precision.
 
 ## RTX 5080 validation on the submitted commit
+
+**With vLLM's NVFP4 main KV already enabled, QSA4 adds 5,538 aggregate token slots (+2.05%) at the same 1,792 MiB cache budget.** On the tested [RadixArk Qwen4-35B-A3B-NVFP4](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4/tree/b5e5f103d0413640b83981af5b9cb932fd0e6d53) checkpoint, that is three additional physical pages. The per-request limit stays at 131,072 tokens.
+
+Each arrow changes only Index K from FP8 to NVFP4. Both runs used [PR commit ff662c7](https://github.com/vllm-project/vllm/commit/ff662c75352d21360e5b74a9ef83d0594ae570fe).
+
+| Main KV held fixed | Combined cache at 69 pages (MiB) | Saved by QSA4 | Reported slots at 1,792 MiB | Additional slots |
+|---|---:|---:|---:|---:|
+| FP8 | 1,467.60 → 1,448.14 | 19.46 MiB (1.33%) | 161,912 → 163,840 | +1,928 |
+| **NVFP4** | **844.98 → 825.52** | **19.46 MiB (2.30%)** | **269,528 → 275,066** | **+5,538** |
+
+At 69 pages, the pooled keys alone shrink from 44.47 to 25.02 MiB. The table uses measured strides at equal page count and separately reports the engine's actual capacity at a fixed budget. The existing vLLM main KV quantizer accounts for the difference between rows. The runtime can spend the freed memory on more pages. Whole-board memory use and saturated concurrency are separate measurements.
+
+### NVFP4 main KV validation
+
+All **18 additional HTTP requests** completed with 256 output tokens and zero preemptions. At 128K, median E2E fell from 169.08 to 164.25 s while decode throughput fell from 13.73 to 13.03 tok/s. Three trials per cell in fixed order are insufficient to claim speedup. The same-build quality run covered 598 items per format. All paired 95% intervals included zero, which leaves quality equivalence unresolved.
+
+[Memory and capacity](results/dual-nvfp4/cache.csv) · [Latency and quality report](results/dual-nvfp4/) · [Request records](results/dual-nvfp4/requests.csv) · [Paired scores](results/dual-nvfp4/items.csv) · [Kernel trace counts](results/dual-nvfp4/trace.csv)
+
+### FP8 main KV validation
 
 **[ff662c7](https://github.com/vllm-project/vllm/commit/ff662c75352d21360e5b74a9ef83d0594ae570fe) passed both SM120 tests and all 18 HTTP requests.** All six requests at the 128K limit completed with 256 generated tokens and no preemptions. The clean PR checkout used precompiled core and MoE extensions matching the parent wheel.
 
@@ -60,7 +79,7 @@ Each study held weights and main KV precision fixed. Compare the two index forma
 | RTX 5080 · 69 pages | 44.47 MiB | 25.02 MiB | **19.46 MiB** | 43.75% |
 | A800 · 1,024 blocks | 680.00 MiB | 191.25 MiB | **488.75 MiB** | 71.88% |
 
-The 5080 minimum cache budget went from **1,468 to 1,449 MiB**. With a fixed allocation, the engine can use the space for more cache capacity. The A800 calculation uses 1,024 blocks × 272 rows × 10 layers × 256 or 72 bytes. Its baseline stores twice as many bytes per key as FP8 and its pool is larger.
+The earlier 5080 prototype with **FP8 main KV** reduced the measured minimum cache budget from **1,468 to 1,449 MiB**. With a fixed allocation, the engine can use the space for more cache capacity. The A800 calculation uses 1,024 blocks × 272 rows × 10 layers × 256 or 72 bytes. Its baseline stores twice as many bytes per key as FP8 and its pool is larger.
 
 [Page accounting](results/prefix_capacity.csv) · [Equal-capacity trials](results/memory_equal_capacity.csv)
 
@@ -129,14 +148,15 @@ From a clone of this repository with Python 3.10+ and the standard library, run
 
 ```bash
 python -B verify_sm120.py
+python -B verify_dual.py
 python -B verify_scores.py
 python -B summarize.py
 python -B render_figures.py
 ```
 
-The scripts check the SM120 validation records, audit the 1,196 paired item records and holdout metrics, verify 88 timing summaries and regenerate the three SVG figures. Raw prompts, answer keys, model outputs and weights are excluded. See the [audit guide](results/README.md) for the limits of independent verification.
+The scripts check 36 SM120 HTTP requests across two main KV formats, 598 new paired items, 1,196 earlier item pairs, holdout metrics and 88 timing summaries. They also regenerate the three SVG figures. Raw prompts, answer keys, model outputs and weights are excluded. See the [audit guide](results/README.md) for the limits of independent verification.
 
-In the data files, B0 denotes BF16, B1 FP8, A1 single-scale NVFP4 and A2 five-candidate NVFP4. H6 is a separate experimental prefix variant excluded from the patch and the curves.
+In the earlier prototype data, B0 denotes BF16, B1 FP8, A1 single-scale NVFP4 and A2 five-candidate NVFP4. H6 is a separate experimental prefix variant excluded from the patch and the curves.
 
 ## Try the patch
 

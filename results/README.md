@@ -2,7 +2,14 @@
 
 [Back to the project](../README.md) · [A800 pairs](a800_items.csv) · [RTX 5080 pairs](rtx5080_items.csv) · [RTX 5080 holdout](rtx5080_holdout.csv)
 
-**[RTX 5080 verification on PR head ff662c7](sm120/)** has its own 18-request dataset, [test results](sm120/tests.xml) and [offline checker](../verify_sm120.py). The earlier studies below used different protocols. They are kept separate from that validation run.
+**RTX 5080 on PR commit ff662c7** has two matched-format studies. Each compares FP8 and NVFP4 pooled keys with the indicated main KV format held fixed.
+
+| Main KV | Evidence | Offline audit |
+|---|---|---|
+| [NVFP4](dual-nvfp4/) | [Cache layout](dual-nvfp4/cache.csv), [18 requests](dual-nvfp4/requests.csv), [598 item pairs](dual-nvfp4/items.csv), [trace counts](dual-nvfp4/trace.csv) | `python -B verify_dual.py` |
+| [FP8](sm120/) | [18 requests](sm120/requests.csv), [SM120 tests](sm120/tests.xml), [trace counts](sm120/trace.csv) | `python -B verify_sm120.py` |
+
+The earlier studies below used different protocols and are kept separate from these runs.
 
 Each GPU study covers 598 distinct benchmark items with one reference and one NVFP4-index response per item. IFBench strict and loose use the **same** 300 pairs. The separate 102-document holdout is a teacher-forced evaluation on the 5080.
 

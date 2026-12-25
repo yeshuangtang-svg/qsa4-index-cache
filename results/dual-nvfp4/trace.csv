@@ -1,0 +1,3 @@
+phase,graph_launches,prepare,paged_score,nvfp4_splitk,merge_splitk
+prefill,42,10,10,10,0
+decode,42,10,10,10,10
